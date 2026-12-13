@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Store, Share2, ThumbsUp, ThumbsDown } from 'lucide-react';
+import { Store, ThumbsUp, ThumbsDown, Volume2, VolumeX, Play } from 'lucide-react';
 import axios from 'axios';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
@@ -16,6 +16,9 @@ const VideoCard = ({ item }) => {
     const actionsRef = useRef(null);
     const likeOverlayRef = useRef(null);
     const unlikeOverlayRef = useRef(null);
+    const clickTimerRef = useRef(null);
+    const progressBarRef = useRef(null);
+    const progressFrameRef = useRef(null);
     
     // Like state lifted up
     const [isLiked, setIsLiked] = useState(item.isLiked || false);
@@ -23,7 +26,62 @@ const VideoCard = ({ item }) => {
     const [showLikeAnimation, setShowLikeAnimation] = useState(false);
     const [showUnlikeAnimation, setShowUnlikeAnimation] = useState(false);
     const [isExpanded, setIsExpanded] = useState(false);
+    const [isMuted, setIsMuted] = useState(true);
+    const [isPlaying, setIsPlaying] = useState(false);
     const lastClickTime = useRef(0);
+
+    const stopProgressLoop = () => {
+        if (progressFrameRef.current) {
+            cancelAnimationFrame(progressFrameRef.current);
+            progressFrameRef.current = null;
+        }
+    };
+
+    const startProgressLoop = () => {
+        stopProgressLoop();
+
+        const updateProgress = () => {
+            const video = videoRef.current;
+            const progressBar = progressBarRef.current;
+
+            if (video?.duration && progressBar) {
+                progressBar.style.transform = `scaleX(${video.currentTime / video.duration})`;
+            }
+
+            progressFrameRef.current = requestAnimationFrame(updateProgress);
+        };
+
+        updateProgress();
+    };
+
+    useEffect(() => {
+        const video = videoRef.current;
+        const card = containerRef.current;
+        if (!video || !card) return undefined;
+
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
+                    video.play().catch(() => {
+                        setIsPlaying(false);
+                    });
+                } else {
+                    video.pause();
+                }
+            },
+            { threshold: [0.65] }
+        );
+
+        observer.observe(card);
+
+        return () => {
+            observer.disconnect();
+            if (clickTimerRef.current) {
+                clearTimeout(clickTimerRef.current);
+            }
+            stopProgressLoop();
+        };
+    }, []);
 
     // GSAP Animations for Like/Unlike Overlays
     useGSAP(() => {
@@ -110,20 +168,39 @@ const VideoCard = ({ item }) => {
         const timeDiff = currentTime - lastClickTime.current;
         
         if (timeDiff < 300) {
-            // Double click detected
+            if (clickTimerRef.current) {
+                clearTimeout(clickTimerRef.current);
+            }
+
             if (!isLiked) {
                 handleLike(e);
             } else {
-                // Just show animation if already liked
                 setShowLikeAnimation(true);
                 setTimeout(() => setShowLikeAnimation(false), 1000);
             }
+            lastClickTime.current = 0;
+        } else {
+            lastClickTime.current = currentTime;
+            clickTimerRef.current = setTimeout(() => {
+                const video = videoRef.current;
+                if (!video) return;
+
+                if (video.paused) {
+                    video.play().catch(() => setIsPlaying(false));
+                } else {
+                    video.pause();
+                }
+            }, 250);
         }
-        lastClickTime.current = currentTime;
+    };
+
+    const toggleMute = (e) => {
+        e.stopPropagation();
+        setIsMuted(prev => !prev);
     };
 
     return (
-        <div ref={containerRef} className="h-screen w-full snap-start relative bg-black flex justify-center">
+        <div ref={containerRef} className="h-[100dvh] w-full snap-start relative bg-black flex justify-center">
             <div className="h-full w-full max-w-[500px] relative bg-gray-900 overflow-hidden">
                 {/* Video Background */}
                 <div className="absolute inset-0 z-0" onClick={handleVideoClick}>
@@ -132,11 +209,32 @@ const VideoCard = ({ item }) => {
                         src={item.video } 
                         className="h-full w-full object-cover cursor-pointer"
                         loop
-                        muted 
-                        autoPlay
+                        muted={isMuted}
                         playsInline
                         preload="metadata"
+                        onPlay={() => {
+                            setIsPlaying(true);
+                            startProgressLoop();
+                        }}
+                        onPause={() => {
+                            setIsPlaying(false);
+                            stopProgressLoop();
+                        }}
+                        onEnded={() => {
+                            stopProgressLoop();
+                            if (progressBarRef.current) {
+                                progressBarRef.current.style.transform = 'scaleX(0)';
+                            }
+                        }}
                     />
+
+                    {!isPlaying && (
+                        <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
+                            <div className="rounded-full bg-black/40 p-5 backdrop-blur-md">
+                                <Play className="h-10 w-10 fill-white text-white" />
+                            </div>
+                        </div>
+                    )}
 
                     {/* Like Animation Overlay */}
                     {showLikeAnimation && (
@@ -160,8 +258,25 @@ const VideoCard = ({ item }) => {
                 {/* Gradient Overlay for Readability */}
                 <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/90 pointer-events-none z-10"></div>
 
+                <button
+                    onClick={toggleMute}
+                    className="absolute left-4 top-4 z-40 rounded-full border border-white/10 bg-black/40 p-2.5 text-white backdrop-blur-md transition-colors hover:bg-black/60"
+                    aria-label={isMuted ? 'Unmute reel' : 'Mute reel'}
+                    title={isMuted ? 'Unmute reel' : 'Mute reel'}
+                >
+                    {isMuted ? <VolumeX size={22} /> : <Volume2 size={22} />}
+                </button>
+
+                <div className="absolute bottom-16 left-0 right-0 z-40 h-1 bg-white/20">
+                    <div
+                        ref={progressBarRef}
+                        className="h-full origin-left bg-primary will-change-transform"
+                        style={{ transform: 'scaleX(0)' }}
+                    />
+                </div>
+
                 {/* Right Side Actions */}
-                <div ref={actionsRef} className="absolute right-4 bottom-35 flex flex-col gap-1 z-30 items-center">
+                <div ref={actionsRef} className="absolute right-4 bottom-[9.5rem] flex flex-col gap-1 z-30 items-center">
                     <LikeButton isLiked={isLiked} likeCount={likeCount} onLike={handleLike} />
                     <Comment item={item} containerRef={containerRef} commentCount={item.commentCount} />
                     <Save item={item} />

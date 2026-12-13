@@ -112,12 +112,17 @@ const OrderFood = () => {
             const token = localStorage.getItem('token');
             const response = await axios.post(
                 `${import.meta.env.VITE_BASE_URL}/api/food/discount`,
-                { discountCode },
+                {
+                    discountCode,
+                    orderTotal: parseFloat(totalPrice) + parseFloat(platformFee)
+                },
                 { headers: { Authorization: `Bearer ${token}` } }
             );
             
             setAppliedDiscount(response.data.discount);
-            toast.success(`Discount of $${response.data.discount.discountAmount} applied!`);
+            toast.success(
+                `${response.data.discount.discountPercent}% discount applied! You save $${response.data.discount.discountAmount}.`
+            );
         } catch (error) {
             setAppliedDiscount(null);
             toast.error(error.response?.data?.message || "Invalid discount code");
@@ -324,7 +329,7 @@ const OrderFood = () => {
                 {/* Payment Summary */}
                 <div className="bg-gray-900 rounded-2xl p-4 border border-gray-800 space-y-3">
                     <h3 className="font-bold text-sm text-gray-400 uppercase tracking-wider">Discount Code</h3>
-                    <div className="text-xs text-gray-500 mb-2">Take up to 10–20% off with code</div>
+                    <div className="text-xs text-gray-500 mb-2">Get 10–15% off with code</div>
                     <div className="flex gap-2">
                         <input
                             type="text"
@@ -373,7 +378,9 @@ const OrderFood = () => {
                     </div>
                     {appliedDiscount && (
                         <div className="flex justify-between text-sm text-green-400">
-                            <span>Discount ({appliedDiscount.code})</span>
+                            <span>
+                                Discount ({appliedDiscount.code}, {appliedDiscount.discountPercent}%)
+                            </span>
                             <span>-${appliedDiscount.discountAmount}</span>
                         </div>
                     )}

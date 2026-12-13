@@ -219,6 +219,18 @@ async function resetPasswordFoodPartner(req, res) {
   }
 }
 
+function getUserSession(req, res) {
+  res.status(200).json({ role: 'user' });
+}
+
+function getFoodPartnerSession(req, res) {
+  res.status(200).json({ role: 'partner' });
+}
+
+function getAdminSession(req, res) {
+  res.status(200).json({ role: 'admin' });
+}
+
 module.exports = {
   registerUser,
   loginUser,
@@ -229,5 +241,8 @@ module.exports = {
   forgotPasswordUser,
   resetPasswordUser,
   forgotPasswordFoodPartner,
-  resetPasswordFoodPartner
+  resetPasswordFoodPartner,
+  getUserSession,
+  getFoodPartnerSession,
+  getAdminSession
 }

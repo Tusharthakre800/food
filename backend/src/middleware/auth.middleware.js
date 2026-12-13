@@ -30,7 +30,10 @@ async function authusermiddleware(req, res, next) {
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     const user = await userModel.findById(decoded.userId);
-    
+    if (!user) {
+      return res.status(401).json({ message: 'please login first' });
+    }
+
     req.user = user;
     next();
   } catch (error) {

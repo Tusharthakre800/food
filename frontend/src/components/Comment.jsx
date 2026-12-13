@@ -42,6 +42,7 @@ const Comment = ({ item, containerRef }) => {
         if (!commentText.trim()) return;
         
         try {
+            setIsPosting(true);
             const token = localStorage.getItem('token');
             const response = await axios.post(`${import.meta.env.VITE_BASE_URL}/api/food/comment`, 
                 { foodId: item._id, content: commentText , commentCount: commentCount + 1 },
@@ -49,11 +50,13 @@ const Comment = ({ item, containerRef }) => {
             );
             
             // Add new comment to list
-            setComments([response.data.comment, ...comments]);
-            setCommentCount(commentCount + 1);
+            setComments(prev => [response.data.comment, ...prev]);
+            setCommentCount(prev => prev + 1);
             setCommentText('');
         } catch (error) {
             console.error("Error posting comment:", error);
+        } finally {
+            setIsPosting(false);
         }
     };
 
@@ -106,9 +109,17 @@ const Comment = ({ item, containerRef }) => {
                         ) : (
                             comments.map(comment => (
                                 <div key={comment._id} className="flex gap-3">
-                                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-xs font-bold uppercase text-white shrink-0">
-                                        {comment.user?.fullname?.[0] || 'U'}
-                                    </div>
+                                    {comment.user?.profilePic ? (
+                                        <img
+                                            src={comment.user.profilePic}
+                                            alt={comment.user.fullname || 'User'}
+                                            className="w-8 h-8 rounded-full object-cover shrink-0"
+                                        />
+                                    ) : (
+                                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-xs font-bold uppercase text-white shrink-0">
+                                            {comment.user?.fullname?.[0] || 'U'}
+                                        </div>
+                                    )}
                                     <div className="flex-1">
                                         <div className="flex items-baseline gap-2">
                                             <span className="font-semibold text-sm text-gray-200">{comment.user?.fullname || 'User'}</span>

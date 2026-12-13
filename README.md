@@ -1,624 +1,280 @@
-# 🍕 Food Discovery & Delivery App
+# Food Discovery & Delivery App
 
-A **TikTok-style food discovery and delivery platform** where users can browse short food videos, engage with content, and place orders directly. The platform connects food lovers with food partners (restaurants, chefs, food stalls).
+A full-stack food discovery and ordering application built with React, Express, MongoDB, and Cloudinary. Users browse food videos, interact with dishes, manage addresses, and place orders. Food partners manage their dishes and profiles.
 
-**Live Demo & Documentation Available in separate files:**
-- 📋 [System Architecture](./SYSTEM_ARCHITECTURE.md)
-- 📧 [Notification System Setup](./NOTIFICATIONS_SETUP.md)
-- 🔄 [Order & Notification Flow](./ORDER_NOTIFICATION_FLOW.md)
+## Technology
 
----
+| Area | Technology |
+|---|---|
+| Frontend | React 19, Vite, React Router 7, Tailwind CSS |
+| Backend | Node.js, Express 5, Mongoose 9 |
+| Database | MongoDB |
+| Media | Cloudinary |
+| Authentication | JWT, HTTP-only cookies, bearer tokens |
+| Deployment | Docker Compose, nginx, Vercel configuration |
 
-## 🚀 Project Overview
+## Repository Structure
 
-This is a **full-stack MERN (MongoDB, Express, React, Node.js)** monorepo containing:
-
-| Component | Tech Stack | Purpose |
-|-----------|-----------|---------|
-| **[Frontend](./frontend)** | React 19 + Vite + Tailwind CSS | User interface with video feed, ordering, profiles |
-| **[Backend](./backend)** | Node.js + Express + MongoDB | RESTful API, real-time notifications, order management |
-| **Database** | MongoDB Atlas | Scalable document storage for all data |
-
-| **Storage** | Cloudinary | Video/image hosting and CDN |
-
----
-
-## ✨ Key Features
-
-### 👥 For Users
-- **📹 TikTok-Style Feed**: Immersive vertical scrolling video feed for food discovery
-- **🔐 Secure Authentication**: Register, login, profile management with JWT
-- **❤️ Social Engagement**: Like, comment, and save favorite food items
-- **📦 Order Management**: Browse, checkout, track orders from restaurants
-- **📍 Address Management**: Save multiple delivery addresses
-- **💬 Real-time Notifications**: Get instant updates on order status, comments, messages
-- **🏪 Shop by Partner**: View individual restaurant profiles and their complete menu
-- **🎨 Dark Mode**: Beautiful dark theme with glassmorphism UI
-
-### 🏪 For Food Partners
-- **📊 Partner Dashboard**: Upload dishes, manage menu, view orders
-- **📦 Order Management**: See new orders, confirm, prepare, deliver
-- **❌ Order Cancellation**: Cancel orders with automatic notifications
-- **💬 Goodwill Messages**: Send apology/discount messages to disappointed customers
-- **👁️ Real-time Alerts**: Receive instant notifications for new orders
-- **📈 Menu Management**: Create, edit, delete food items with videos
-
-### 🛡️ For Admins
-- **👥 User Management**: View all users, manage accounts
-- **🏪 Partner Management**: View all food partners, monitor accounts
-- **📋 Order Analytics**: Complete order history and statistics
-- **💬 Comment Moderation**: Review and manage user comments
-- **📊 Dashboard**: System overview and key metrics
-
----
-
-## 🛠️ Tech Stack
-
-### Frontend Stack
-```json
-{
-  "framework": "React 19 (Vite)",
-  "styling": "Tailwind CSS 3.4",
-  "animations": "GSAP 3.14 + Lucide Icons",
-  "http": "Axios",
-  "routing": "React Router DOM 7",
-  "ui": "React Hot Toast + Custom Skeletons",
-  "realtime": "Socket.io Client",
-  "date": "date-fns",
-  "maps": "Leaflet + React Leaflet"
-}
+```text
+food/
+├── backend/
+│   ├── api/index.js                  # Vercel serverless entry
+│   ├── src/
+│   │   ├── app.js                    # Express middleware and route mounting
+│   │   ├── controller/
+│   │   │   ├── auth.controller.js
+│   │   │   ├── admin.controller.js
+│   │   │   ├── food.controller.js
+│   │   │   ├── foodpartner.controller.js
+│   │   │   ├── interaction.controller.js
+│   │   │   ├── order.controller.js
+│   │   │   └── user.controller.js
+│   │   ├── routes/
+│   │   │   ├── auth.routes.js
+│   │   │   ├── admin.routes.js
+│   │   │   ├── food.routes.js        # Aggregates food domain routes
+│   │   │   ├── food-item.routes.js
+│   │   │   ├── interaction.routes.js
+│   │   │   ├── order.routes.js
+│   │   │   ├── user.routes.js
+│   │   │   └── food-parter.routes.js
+│   │   ├── middleware/auth.middleware.js
+│   │   ├── models/
+│   │   ├── services/
+│   │   └── db/db.js
+│   ├── server.js                     # Local server entry
+│   ├── seedAdmin.js
+│   └── package.json
+├── frontend/
+│   ├── src/
+│   │   ├── routers/
+│   │   │   ├── AppRouter.jsx         # Route aggregator
+│   │   │   ├── adminRoutes.jsx
+│   │   │   ├── authRoutes.jsx
+│   │   │   ├── appRoutes.jsx
+│   │   │   └── ProtectedRoute.jsx
+│   │   ├── pages/
+│   │   ├── components/
+│   │   ├── adminpanels/
+│   │   ├── context/
+│   │   ├── create-food/
+│   │   ├── bottombtn/
+│   │   └── skeleton/
+│   └── package.json
+├── docker-compose.yml
+├── nginx.conf
+└── README.md
 ```
 
-### Backend Stack
-```json
-{
-  "runtime": "Node.js",
-  "framework": "Express 5.2",
-  "database": "MongoDB + Mongoose 9.1",
-  "auth": "JWT + bcryptjs",
-  "storage": "Cloudinary",
-  "email": "Nodemailer",
-  "realtime": "Socket.io",
-  "upload": "Multer",
-  "logging": "Morgan",
-  "utilities": "UUID, Cookie-Parser, CORS"
-}
+## Backend Separation
+
+The backend uses a route aggregator plus domain-specific route modules:
+
+- `food-item.routes.js`: create, read, search, update, and delete food items
+- `interaction.routes.js`: likes, saves, comments, and saved items
+- `order.routes.js`: orders, discounts, and cancellations
+- `user.routes.js`: profile, addresses, and profile-picture upload
+- `food.routes.js`: mounts all food-domain route modules and the authenticated partner profile route
+
+Controllers follow the same domain split:
+
+- `food.controller.js`: food-item operations
+- `interaction.controller.js`: social interactions
+- `order.controller.js`: order operations
+- `user.controller.js`: user profile operations
+- `foodpartner.controller.js`: public and authenticated partner profiles
+
+## Frontend Separation
+
+Frontend routes are split by domain:
+
+- `adminRoutes.jsx`: admin login and protected admin pages
+- `authRoutes.jsx`: user and partner login, registration, and password-reset pages
+- `appRoutes.jsx`: feed, profiles, ordering, search, policy, and fallback pages
+- `ProtectedRoute.jsx`: verifies the JWT against a backend session endpoint before mounting protected pages
+- `AppRouter.jsx`: combines all route groups with `useRoutes`
+
+The frontend guard is a UX/security convenience. Every protected API endpoint also enforces authentication and role checks in backend middleware.
+
+## Route Protection
+
+`ProtectedRoute` supports three roles:
+
+| Role | Session endpoint | Login redirect |
+|---|---|---|
+| User | `GET /api/auth/user/session` | `/user/login` |
+| Food partner | `GET /api/auth/food-partner/session` | `/partner/login` |
+| Admin | `GET /api/auth/admin/session` | `/admin/login` |
+
+The guard sends the token stored in `localStorage` as a bearer token. The backend verifies the token and loads the corresponding database record. Admin UI access no longer relies on a client-controlled `localStorage` role value.
+
+## API Routes
+
+### Authentication
+
+```text
+POST /api/auth/user/register
+POST /api/auth/user/login
+POST /api/auth/user/logout
+POST /api/auth/user/forgot-password
+POST /api/auth/user/reset-password/:token
+GET  /api/auth/user/session
+
+POST /api/auth/food-partner/register
+POST /api/auth/food-partner/login
+POST /api/auth/food-partner/logout
+POST /api/auth/food-partner/forgot-password
+POST /api/auth/food-partner/reset-password/:token
+GET  /api/auth/food-partner/session
+
+GET  /api/auth/admin/session
 ```
 
----
+### Food and Interactions
 
-## 📊 System Architecture
+```text
+POST   /api/food
+POST   /api/food/create-food
+GET    /api/food
+GET    /api/food/search?q=query
+PUT    /api/food/:id
+DELETE /api/food/:id
 
-```
-┌─────────────────────────────────────────────────────────┐
-│          FOOD DISCOVERY & DELIVERY APP                  │
-└─────────────────────────────────────────────────────────┘
-
-┌──────────────────────────┐    ┌──────────────────────────┐
-│   FRONTEND (React)       │◄──►│   BACKEND (Express)      │
-├──────────────────────────┤    ├──────────────────────────┤
-│ • Video Feed             │    │ • Auth APIs              │
-│ • Order Checkout         │    │ • Food APIs              │
-│ • User Profile           │    │ • Order APIs             │
-│ • Partner Dashboard      │    │ • Notification APIs      │
-│ • Real-time Updates      │    │ • Admin APIs             │
-│ • Admin Panel            │    │ • Socket.io Server       │
-└──────────────────────────┘    └──────────────────────────┘
-         │                               │
-         └───────────────────┬───────────────────┘
-                             │
-                        HTTP Requests
-                             │
-         ┌───────────────────┴───────────────────┐
-         │                                       │
-    ┌────▼─────┐                        ┌────────▼──────┐
-    │ MongoDB   │                        │  Cloudinary   │
-    │ Database  │                        │  (Media CDN)  │
-    └───────────┘                        └───────────────┘
-    
-    Collections:
-    • Users             • Comments
-    • FoodPartners      • Likes
-    • FoodItems         • Saves
-    • Orders            • Notifications
-    • OrderList         • GoodwillMessages
+POST /api/food/like
+POST /api/food/save
+POST /api/food/comment
+GET  /api/food/comments/:foodId
+GET  /api/food/saved
 ```
 
----
+### Orders and User Data
 
-## 🏁 Quick Start
+```text
+POST /api/food/order
+GET  /api/food/order-list
+POST /api/food/discount
+POST /api/food/order-cancel
 
-### Prerequisites
-- **Node.js** v18+ ([Download](https://nodejs.org))
-- **MongoDB Atlas** account ([Sign up](https://www.mongodb.com/cloud/atlas)) or local MongoDB
-- **Cloudinary** account for media storage ([Sign up](https://cloudinary.com))
-
-### 1️⃣ Clone & Install Dependencies
-
-```bash
-# Clone the repository
-git clone <repository-url>
-cd food
-
-# Backend setup
-cd backend
-npm install
-
-# Frontend setup (in another terminal)
-cd frontend
-npm install
+GET    /api/food/user/profile
+POST   /api/food/user/address
+DELETE /api/food/user/address/:addressId
+PATCH  /api/food/user/address/:addressId/default
+POST   /api/food/user/profile-pic
 ```
 
-### 2️⃣ Environment Configuration
+### Partner and Admin
 
-**Backend `.env`** (create in `backend/.env`):
+```text
+GET /api/food/profile
+GET /api/foodpartner/:id
+
+POST   /api/admin/login
+GET    /api/admin/users
+GET    /api/admin/allfoodpartners
+GET    /api/admin/allorders
+GET    /api/admin/allvideocomments
+DELETE /api/admin/deletevideocomment/:id
+```
+
+## Local Setup
+
+### Requirements
+
+- Node.js 18 or newer
+- MongoDB URI
+- Cloudinary account
+- Optional email account for the email service
+
+### Backend
+
+Create `backend/.env`:
+
 ```env
-# Server
 PORT=5000
-NODE_ENV=development
-
-# Database
-MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/Food_Application?retryWrites=true&w=majority
-
-# Authentication
-JWT_SECRET=your_secure_jwt_secret_key_here
-
-# Cloudinary (Media Storage)
-CLOUDINARY_CLOUD_NAME=your_cloud_name
-CLOUDINARY_API_KEY=your_api_key
-CLOUDINARY_API_SECRET=your_api_secret
-
-# Frontend URL
+MONGODB_URI=mongodb://localhost:27017/food
+JWT_SECRET=replace-with-a-long-random-secret
 FRONTEND_URL=http://localhost:5173
 
-# Email (for notifications)
-Admin_Email=your_admin_email@gmail.com
+CLOUDINARY_CLOUD_NAME=
+CLOUDINARY_API_KEY=
+CLOUDINARY_API_SECRET=
+
+Admin_Email=
+Admin_Password=
+
+EMAIL_USER=
+CLIENT_ID=
+CLIENT_SECRET=
+REFRESH_TOKEN=
 ```
 
-**Frontend `.env`** (create in `frontend/.env`):
+Install and run:
+
+```bash
+cd backend
+npm install
+npm run dev
+```
+
+The backend runs at `http://localhost:5000`.
+
+### Frontend
+
+Create `frontend/.env`:
+
 ```env
 VITE_BASE_URL=http://localhost:5000
 ```
 
-### 3️⃣ Run the Application
+Install and run:
 
-```bash
-# Terminal 1 - Backend (from backend folder)
-npm run dev
-# Server runs on http://localhost:5000
-
-# Terminal 2 - Frontend (from frontend folder)
-npm run dev
-# App runs on http://localhost:5173
-```
-
----
-
-## 🐳 Docker Deployment
-
-The project includes Docker support for containerized deployment:
-
-### Run with Docker Compose
-
-```bash
-docker-compose up --build
-```
-
-This will:
-- Build and start the backend on `http://localhost:5000`
-- Build and start the frontend on `http://localhost:80`
-- Create a shared network for communication
-
-### Individual Docker Build
-
-**Backend:**
-```bash
-cd backend
-docker build -t food-backend .
-docker run -p 5000:5000 --env-file .env food-backend
-```
-
-**Frontend:**
 ```bash
 cd frontend
-docker build -t food-frontend .
-docker run -p 80:80 food-frontend
+npm install
+npm run dev
 ```
 
----
+The Vite development server runs at `http://localhost:5173`.
 
-## 📁 Project Structure
-
-```
-food/
-│
-├── backend/
-│   ├── src/
-│   │   ├── controller/          # Request handlers
-│   │   │   ├── auth.controller.js
-│   │   │   ├── food.controller.js
-│   │   │   ├── foodpartner.controller.js
-│   │   │   ├── admin.controller.js
-│   │   │   └── notification.controller.js
-│   │   │
-│   │   ├── models/              # Database schemas
-│   │   │   ├── user.model.js
-│   │   │   ├── foodpartner.model.js
-│   │   │   ├── fooditem.model.js
-│   │   │   ├── order.model.js
-│   │   │   ├── comment.model.js
-│   │   │   ├── like.model.js
-│   │   │   ├── save.model.js
-│   │   │   ├── notification.model.js
-│   │   │   └── ... (other models)
-│   │   │
-│   │   ├── routes/              # API endpoints
-│   │   │   ├── auth.routes.js
-│   │   │   ├── food.routes.js
-│   │   │   ├── food-parter.routes.js
-│   │   │   ├── admin.routes.js
-│   │   │   └── notification.routes.js
-│   │   │
-│   │   ├── middleware/          # Custom middleware
-│   │   │   └── auth.middleware.js
-│   │   │
-│   │   ├── services/            # Business logic
-│   │   │   ├── notification.service.js
-│   │   │   ├── email.service.js
-│   │   │   └── storage.service.js
-│   │   │
-│   │   ├── db/
-│   │   │   └── db.js            # MongoDB connection
-│   │   │
-│   │   └── app.js               # Express app setup
-│   │
-│   ├── server.js                # Entry point with Socket.io
-│   ├── seedAdmin.js             # Admin seeding script
-│   ├── package.json
-│   ├── Dockerfile
-│   ├── .env                      # Environment variables
-│   └── README.md
-│
-├── frontend/
-│   ├── src/
-│   │   ├── components/          # Reusable UI components
-│   │   │   ├── VideoCard.jsx    # Main feed card
-│   │   │   ├── Comment.jsx
-│   │   │   ├── LikeButton.jsx
-│   │   │   ├── Save.jsx
-│   │   │   ├── OrderCancel.jsx
-│   │   │   ├── SearchFood.jsx
-│   │   │   ├── ThemeToggle.jsx
-│   │   │   ├── NotificationBell.jsx
-│   │   │   └── EditFoodModal.jsx
-│   │   │
-│   │   ├── pages/               # Full page components
-│   │   │   ├── Home.jsx         # Main feed
-│   │   │   ├── OrderFood.jsx    # Checkout page
-│   │   │   ├── OrderList.jsx    # Order history
-│   │   │   ├── Profile.jsx      # User profile
-│   │   │   ├── UserLogin.jsx
-│   │   │   ├── UserRegister.jsx
-│   │   │   ├── PartnerLogin.jsx
-│   │   │   ├── PartnerRegister.jsx
-│   │   │   ├── PartnerProfile.jsx
-│   │   │   ├── PolicyPage.jsx
-│   │   │   ├── ErrorPage.jsx
-│   │   │   ├── ForgotPassword.jsx
-│   │   │   └── ... (other pages)
-│   │   │
-│   │   ├── adminpanels/         # Admin components
-│   │   │   ├── Adminhome.jsx
-│   │   │   ├── AdminLogin.jsx
-│   │   │   ├── AdminAllOrder.jsx
-│   │   │   ├── AdminAllComment.jsx
-│   │   │   ├── AdminTotalUser.jsx
-│   │   │   └── AdminTotalFoodpartner.jsx
-│   │   │
-│   │   ├── skeleton/            # Loading skeletons
-│   │   │   ├── SkeletonVideoCard.jsx
-│   │   │   ├── UserProfileskeleton.jsx
-│   │   │   ├── OrderPageSkeleton.jsx
-│   │   │   └── ... (other skeletons)
-│   │   │
-│   │   ├── context/             # Context API
-│   │   │   ├── ThemeContext.jsx
-│   │   │   └── NotificationContext.jsx
-│   │   │
-│   │   ├── routers/
-│   │   │   └── AppRouter.jsx    # Route configuration
-│   │   │
-│   │   ├── bottombtn/
-│   │   │   └── BottomBotton.jsx # Mobile bottom nav
-│   │   │
-│   │   ├── create-food/
-│   │   │   └── CreateFoodPartner.jsx
-│   │   │
-│   │   ├── App.jsx              # Root component
-│   │   ├── main.jsx             # React entry point
-│   │   ├── index.css
-│   │   └── App.css
-│   │
-│   ├── public/                  # Static assets
-│   ├── package.json
-│   ├── Dockerfile
-│   ├── nginx.conf               # Nginx configuration
-│   ├── vite.config.js
-│   ├── tailwind.config.js
-│   ├── .env
-│   └── README.md
-│
-├── docker-compose.yml           # Docker Compose configuration
-├── SYSTEM_ARCHITECTURE.md       # Architecture documentation
-├── NOTIFICATIONS_SETUP.md       # Notification system docs
-├── ORDER_NOTIFICATION_FLOW.md   # Order flow documentation
-└── README.md                    # This file
-```
-
----
-
-## 🔌 API Endpoints
-
-### Authentication
-```
-POST   /api/auth/register              - Register new user
-POST   /api/auth/login                 - Login user
-POST   /api/auth/partner/register      - Register food partner
-POST   /api/auth/partner/login         - Login food partner
-POST   /api/auth/logout                - Logout user
-```
-
-### Food Items
-```
-GET    /api/food                       - Get all food items (feed)
-GET    /api/food/search?q=query        - Search food items
-POST   /api/food/create                - Create food item (Partner)
-PUT    /api/food/:id                   - Update food item
-DELETE /api/food/:id                   - Delete food item
-GET    /api/food/:id                   - Get item details
-```
-
-### Interactions
-```
-POST   /api/food/like                  - Like/Unlike food item
-POST   /api/food/comment               - Add comment
-GET    /api/food/comment/:id           - Get comments for item
-POST   /api/food/save                  - Save/Unsave food item
-```
-
-### Orders
-```
-POST   /api/food/order                 - Place new order
-GET    /api/food/orders                - Get user orders
-PUT    /api/food/order/:id             - Update order status
-DELETE /api/food/order/:id             - Cancel order
-```
-
-### Notifications
-```
-GET    /api/notifications              - Get user notifications
-PUT    /api/notifications/:id/read     - Mark as read
-DELETE /api/notifications/:id          - Delete notification
-```
-
-### Admin
-```
-GET    /api/admin/users                - Get all users
-GET    /api/admin/partners             - Get all partners
-GET    /api/admin/orders               - Get all orders
-GET    /api/admin/comments             - Get all comments
-```
-
----
-
-## 💾 Database Models
-
-### User Model
-```javascript
-{
-  fullName: String,
-  email: String (unique),
-  password: String (hashed),
-  phone: String,
-  avatar: String,
-  addresses: Array,
-  savedItems: Array (food IDs),
-  createdAt: Date,
-  updatedAt: Date
-}
-```
-
-### Food Item Model
-```javascript
-{
-  title: String,
-  description: String,
-  videoUrl: String (Cloudinary),
-  price: Number,
-  category: String,
-  partnerId: ObjectId (ref: FoodPartner),
-  likes: [userId],
-  comments: [comment objects],
-  saves: [userId],
-  createdAt: Date,
-  updatedAt: Date
-}
-```
-
-### Order Model
-```javascript
-{
-  userId: ObjectId (ref: User),
-  foodItems: Array,
-  totalPrice: Number,
-  address: String,
-  status: Enum ['pending', 'confirmed', 'preparing', 'out-for-delivery', 'delivered', 'cancelled'],
-  paymentMethod: String,
-  createdAt: Date,
-  updatedAt: Date
-}
-```
-
-### Notification Model
-```javascript
-{
-  userId: ObjectId (ref: User),
-  type: String ('order', 'comment', 'like', 'system'),
-  title: String,
-  message: String,
-  relatedId: ObjectId,
-  relatedModel: String,
-  isRead: Boolean,
-  createdAt: Date (TTL: 30 days)
-}
-```
-
----
-
-##  Notification System
-
-The app includes a real-time notification system:
-
-### Notification Types
-- **Order Updates**: When order status changes (pending → confirmed → delivered)
-- **Comments**: When someone comments on your food item
-- **Likes**: When someone likes your food item
-- **System Alerts**: General system messages
-
-### Features
-- ✅ Persistent storage in MongoDB
-- ✅ Auto-cleanup (30-day TTL)
-- ✅ Unread count badge
-- ✅ Goodwill messages for cancelled orders
-
-**See [NOTIFICATIONS_SETUP.md](./NOTIFICATIONS_SETUP.md) for detailed setup.**
-
----
-
-## 🛠️ Development Scripts
+## Scripts
 
 ### Backend
+
 ```bash
-npm run dev      # Start dev server with nodemon
-npm start        # Start production server
-npm test         # Run tests (if configured)
+npm run dev      # Nodemon development server
+npm start        # Node server
 ```
 
 ### Frontend
+
 ```bash
-npm run dev      # Start dev server with HMR
-npm run build    # Build for production
+npm run dev      # Vite development server
+npm run build    # Production build
 npm run preview  # Preview production build
-npm run lint     # Run ESLint
+npm run lint     # ESLint
 ```
 
----
+## Docker
 
-## 🚀 Deployment
+The root Compose file builds the frontend and backend and starts nginx on port 80:
 
-### Frontend Deployment (Vercel)
 ```bash
-# Build locally
-npm run build
-
-# Deploy to Vercel
-# Option 1: Using Vercel CLI
-vercel
-
-# Option 2: Push to GitHub and connect to Vercel dashboard
+docker compose up --build
 ```
 
-### Backend Deployment (Heroku/Railway/Render)
-```bash
-# Create a Procfile in backend/
-echo "web: node server.js" > Procfile
+Services:
 
-# Deploy using Railway/Render/Heroku
-```
+- Frontend: container port 80, published to host port 3000
+- Backend: container port 5000, published to host port 5000
+- nginx: host port 80
 
-### Environment Variables for Production
-Update these in your deployment platform:
-- `MONGODB_URI` - Production MongoDB connection
-- `JWT_SECRET` - Strong secret key
-- `CLOUDINARY_*` - Production Cloudinary credentials
-- `FRONTEND_URL` - Production frontend URL
-- `NODE_ENV=production` - Set to production
+nginx proxies `/api/` to the backend and all other requests to the frontend.
 
----
+## Security Notes
 
-## 🐛 Common Issues & Solutions
-
-### MongoDB Connection Error
-```
-Error: connect ECONNREFUSED
-```
-**Solution:** Ensure MongoDB URI is correct in `.env` and MongoDB is running/accessible.
-
-### CORS Error
-```
-Access to XMLHttpRequest blocked by CORS policy
-```
-**Solution:** Update `FRONTEND_URL` in backend `.env` to match your frontend URL.
-
-### Cloudinary Upload Fails
-```
-Error: Invalid credentials
-```
-**Solution:** Verify Cloudinary credentials in `.env` file.
-
-### Socket.io Connection Issues
-**Solution:** Ensure backend is running and WebSocket connections are allowed in your network.
-
----
-
-## 👥 Contributing
-
-We'd love your contributions! Here's how:
-
-1. **Fork** the repository
-2. **Create** a feature branch: `git checkout -b feature/amazing-feature`
-3. **Commit** your changes: `git commit -m 'Add amazing feature'`
-4. **Push** to the branch: `git push origin feature/amazing-feature`
-5. **Open** a Pull Request
-
-### Contribution Guidelines
-- Follow the existing code style
-- Add comments for complex logic
-- Test your changes before submitting
-- Update documentation if needed
-
----
-
-## 📄 License
-
-This project is licensed under the ISC License - see the LICENSE file for details (if available).
-
----
-
-## 📞 Support & Contact
-
-- **Issues**: Create an issue in the repository
-- **Discussion**: Start a discussion for feature requests
-- **Email**: For business inquiries, contact the maintainer
-
----
-
-## 🙏 Acknowledgments
-
-- Built with **React** and **Node.js**
-- Styled with **Tailwind CSS**
-- Animations with **GSAP**
-- Real-time with **Socket.io**
-- Database by **MongoDB**
-- Media hosting by **Cloudinary**
-
----
-
-**Built with ❤️ by the Food Delivery Team**
-
-### Quick Links
-- 📋 [System Architecture](./SYSTEM_ARCHITECTURE.md)
-- 📧 [Notification Setup](./NOTIFICATIONS_SETUP.md)
-- 🔄 [Order Flow](./ORDER_NOTIFICATION_FLOW.md)
-- 🔙 [Backend README](./backend/README.md)
-- ⚛️ [Frontend README](./frontend/README.md)
+- Backend middleware verifies JWTs and database records.
+- The frontend route guard verifies sessions through backend endpoints.
+- API authorization remains authoritative; frontend route protection is not a substitute for backend checks.
+- Keep `.env` files out of source control.
+- Use a strong, unique `JWT_SECRET` in production.
+- Configure `FRONTEND_URL` to match the deployed frontend origin.
